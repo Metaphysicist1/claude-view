@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview Prep Agent</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f9f9f8;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.1);
+      --border-strong: rgba(0,0,0,0.18);
+      --text: #1a1a1a;
+      --text-muted: #666;
+      --text-faint: #999;
+      --blue-bg: #E6F1FB;
+      --blue-text: #0C447C;
+      --teal-bg: #E1F5EE;
+      --teal-text: #085041;
+      --amber-bg: #FAEEDA;
+      --amber-text: #633806;
+      --coral-bg: #FAECE7;
+      --coral-text: #712B13;
+      --red-bg: #FCEBEB;
+      --red-text: #791F1F;
+      --green-bg: #EAF3DE;
+      --green-text: #27500A;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a1a;
+        --surface: #242424;
+        --border: rgba(255,255,255,0.1);
+        --border-strong: rgba(255,255,255,0.18);
+        --text: #f0f0f0;
+        --text-muted: #999;
+        --text-faint: #666;
+        --blue-bg: #0C2D4A;
+        --blue-text: #85B7EB;
+        --teal-bg: #04261C;
+        --teal-text: #5DCAA5;
+        --amber-bg: #2E1C04;
+        --amber-text: #FAC775;
+        --coral-bg: #2E1004;
+        --coral-text: #F0997B;
+        --red-bg: #2A0A0A;
+        --red-text: #F09595;
+        --green-bg: #0D1E04;
+        --green-text: #C0DD97;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .page { max-width: 820px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+    /* Header */
+    .site-header { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 0.5px solid var(--border); }
+    .site-header h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+    .site-header p { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Form */
+    .form-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .field input {
+      padding: 9px 12px;
+      border: 0.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus { border-color: #378ADD; box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
+    .field input::placeholder { color: var(--text-faint); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px;
+      background: var(--text);
+      color: var(--surface);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 0.15s;
+      margin-top: 4px;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Status */
+    .status-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 1.25rem;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .status-bar.active { display: flex; }
+    .spinner {
+      width: 15px; height: 15px;
+      border: 2px solid var(--border-strong);
+      border-top-color: var(--text);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status-steps { display: flex; gap: 4px; margin-left: auto; }
+    .step-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
+    .step-dot.done { background: #1D9E75; }
+    .step-dot.active { background: #378ADD; }
+
+    /* Error */
+    .error-box {
+      display: none;
+      padding: 12px 16px;
+      background: var(--red-bg);
+      border: 0.5px solid var(--red-text);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--red-text);
+      margin-bottom: 1.25rem;
+    }
+
+    /* Results */
+    #results { display: none; }
+    #results.visible { display: block; }
+
+    /* Section */
+    .section { margin-bottom: 1.5rem; }
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-bottom: 8px;
+    }
+    .card h3 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .card p { font-size: 13px; color: var(--text-muted); line-height: 1.65; }
+    .card + .card { margin-top: 8px; }
+
+    /* Person header */
+    .person-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+    .avatar {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: var(--blue-bg);
+      color: var(--blue-text);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 16px;
+      flex-shrink: 0;
+    }
+    .person-meta h2 { font-size: 17px; font-weight: 600; margin-bottom: 2px; }
+    .person-meta .role { font-size: 13px; color: var(--text-muted); }
+    .person-meta a { font-size: 12px; color: var(--blue-text); text-decoration: none; }
+
+    /* Tags */
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+    .tag {
+      font-size: 12px; padding: 3px 10px;
+      border-radius: 20px; font-weight: 500;
+    }
+    .tag-blue { background: var(--blue-bg); color: var(--blue-text); }
+    .tag-teal { background: var(--teal-bg); color: var(--teal-text); }
+    .tag-amber { background: var(--amber-bg); color: var(--amber-text); }
+    .tag-coral { background: var(--coral-bg); color: var(--coral-text); }
+    .tag-green { background: var(--green-bg); color: var(--green-text); }
+    .tag-red { background: var(--red-bg); color: var(--red-text); }
+
+    /* LinkedIn insight highlight */
+    .linkedin-box {
+      background: var(--blue-bg);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin: 10px 0;
+    }
+    .linkedin-box .linkedin-label {
+      font-size: 11px; font-weight: 600;
+      color: var(--blue-text);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 5px;
+    }
+    .linkedin-box p { font-size: 13px; color: var(--blue-text); line-height: 1.55; }
+
+    /* Strategy box */
+    .strategy-box {
+      background: var(--teal-bg);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-bottom: 8px;
+    }
+    .strategy-box .strat-label { font-size: 11px; font-weight: 600; color: var(--teal-text); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .strategy-box p { font-size: 13px; color: var(--teal-text); line-height: 1.55; }
+
+    /* Q card */
+    .q-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 6px;
+    }
+    .q-card .q-text { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+    .q-card .q-why { font-size: 12px; color: var(--text-muted); }
+
+    /* Dos/Donts */
+    .do-row, .dont-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; font-size: 13px; }
+    .do-icon { color: var(--teal-text); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+    .dont-icon { color: var(--red-text); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+
+    /* Opening hook */
+    .hook-box {
+      background: var(--amber-bg);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-top: 12px;
+    }
+    .hook-box .hook-label { font-size: 11px; font-weight: 600; color: var(--amber-text); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .hook-box p { font-size: 13px; color: var(--amber-text); font-style: italic; line-height: 1.55; }
+
+    /* Red flags */
+    .flag-item { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--red-text); margin-bottom: 5px; }
+
+    /* Sources */
+    .sources { font-size: 12px; color: var(--text-faint); margin-top: 1rem; }
+    .sources a { color: var(--blue-text); word-break: break-all; }
+
+    /* Career path */
+    .career-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: 13px; }
+    .career-step { color: var(--text-muted); }
+    .career-arrow { color: var(--text-faint); font-size: 11px; }
+
+    /* Export btn */
+    .export-btn {
+      font-size: 12px; padding: 6px 14px;
+      background: var(--surface);
+      border: 0.5px solid var(--border-strong);
+      border-radius: 20px;
+      cursor: pointer;
+      color: var(--text-muted);
+      margin-top: 1.5rem;
+    }
+    .export-btn:hover { background: var(--bg); }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header class="site-header">
+    <h1>Interview prep agent</h1>
+    <p>AI-powered research on your interviewer and company — powered by live web search + LinkedIn analysis</p>
+  </header>
+
+  <div class="form-card">
+    <div class="form-grid">
+      <div class="field">
+        <label>Company name</label>
+        <input type="text" id="company" placeholder="e.g. Stripe" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Interviewer name</label>
+        <input type="text" id="person" placeholder="e.g. Patrick Collison" autocomplete="off" />
+      </div>
+    </div>
+    <div class="field" style="margin-bottom: 14px;">
+      <label>Role you're applying for (optional)</label>
+      <input type="text" id="role" placeholder="e.g. Senior Product Manager" autocomplete="off" />
+    </div>
+    <button class="btn-primary" id="researchBtn" onclick="runResearch()">
+      <span id="btnText">Research this interview</span>
+    </button>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <div class="spinner"></div>
+    <span id="statusText">Starting research agent...</span>
+    <div class="status-steps">
+      <div class="step-dot" id="dot1"></div>
+      <div class="step-dot" id="dot2"></div>
+      <div class="step-dot" id="dot3"></div>
+      <div class="step-dot" id="dot4"></div>
+    </div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div id="results">
+
+    <div class="section" id="personSection"></div>
+    <div class="section" id="companySection"></div>
+
+    <div class="two-col">
+      <div class="section" id="questionsSection"></div>
+      <div class="section" id="strategySection"></div>
+    </div>
+
+    <div class="section" id="flagsSection"></div>
+
+    <div class="sources" id="sourcesSection"></div>
+
+    <button class="export-btn" onclick="exportInsights()">Export as text</button>
+
+  </div>
+
+</div>
+
+<script>
+  // ── Config ──────────────────────────────────────────────────────────────────
+  // In production on Azure Static Web Apps, this hits the Azure Function via /api/research
+  // In local dev, point to http://localhost:7071/api/research
+  const API_URL = "/api/research";
+
+  let lastData = null;
+
+  function initials(name) {
+    return name.trim().split(/\s+/).map(w => w[0]).join("").toUpperCase().slice(0, 2);
+  }
+
+  const steps = [
+    "Searching LinkedIn for interviewer profile...",
+    "Reading posts, articles, and public content...",
+    "Researching company news and culture...",
+    "Generating tailored interview strategy..."
+  ];
+
+  function setStep(i) {
+    document.getElementById("statusText").textContent = steps[i] || steps[steps.length - 1];
+    for (let j = 1; j <= 4; j++) {
+      const d = document.getElementById("dot" + j);
+      if (j < i + 1) d.className = "step-dot done";
+      else if (j === i + 1) d.className = "step-dot active";
+      else d.className = "step-dot";
+    }
+  }
+
+  async function runResearch() {
+    const company = document.getElementById("company").value.trim();
+    const person = document.getElementById("person").value.trim();
+    const role = document.getElementById("role").value.trim();
+    const btn = document.getElementById("researchBtn");
+    const errBox = document.getElementById("errorBox");
+    const results = document.getElementById("results");
+
+    if (!company || !person) {
+      errBox.style.display = "block";
+      errBox.textContent = "Please enter both a company name and an interviewer name.";
+      return;
+    }
+
+    errBox.style.display = "none";
+    results.style.display = "none";
+    btn.disabled = true;
+    document.getElementById("btnText").textContent = "Researching...";
+
+    const statusBar = document.getElementById("statusBar");
+    statusBar.classList.add("active");
+    let stepIdx = 0;
+    setStep(0);
+
+    const stepInterval = setInterval(() => {
+      stepIdx = Math.min(stepIdx + 1, steps.length - 1);
+      setStep(stepIdx);
+    }, 5000);
+
+    try {
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ company, person, role })
+      });
+
+      clearInterval(stepInterval);
+      statusBar.classList.remove("active");
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error || `Server error ${resp.status}`);
+      }
+
+      const data = await resp.json();
+      lastData = data;
+
+      renderPerson(data.person || {});
+      renderCompany(data.company || {});
+      renderQuestions(data.smart_questions || []);
+      renderStrategy(data.interview_strategy || {});
+      renderFlags(data.red_flags || []);
+      renderSources(data.sources_found || []);
+
+      results.style.display = "block";
+      results.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    } catch (err) {
+      clearInterval(stepInterval);
+      statusBar.classList.remove("active");
+      errBox.style.display = "block";
+      errBox.textContent = "Error: " + err.message;
+    } finally {
+      btn.disabled = false;
+      document.getElementById("btnText").textContent = "Research this interview";
+    }
+  }
+
+  function renderPerson(p) {
+    const sec = document.getElementById("personSection");
+    const init = initials(p.name || "??");
+    const careerHtml = p.career_path && p.career_path.length
+      ? `<div class="career-path">${p.career_path.map((s, i) =>
+          `<span class="career-step">${s}</span>${i < p.career_path.length - 1 ? '<span class="career-arrow">→</span>' : ''}`
+        ).join("")}</div>`
+      : "";
+    const keywordsHtml = p.keywords && p.keywords.length
+      ? `<div class="tags">${p.keywords.map(k => `<span class="tag tag-blue">${k}</span>`).join("")}</div>`
+      : "";
+    const contentHtml = p.published_content && p.published_content.length
+      ? `<div style="margin-top:10px;"><span style="font-size:12px;color:var(--text-faint);font-weight:600;text-transform:uppercase;letter-spacing:.06em;">Published content found</span>
+          <div class="tags">${p.published_content.map(c => `<span class="tag tag-teal">${c}</span>`).join("")}</div></div>`
+      : "";
+
+    sec.innerHTML = `
+      <div class="section-label">About the interviewer</div>
+      <div class="card">
+        <div class="person-head">
+          <div class="avatar">${init}</div>
+          <div class="person-meta">
+            <h2>${p.name || "—"}</h2>
+            <div class="role">${p.title || ""}${p.company ? " · " + p.company : ""}</div>
+            ${p.linkedin_url ? `<a href="${p.linkedin_url}" target="_blank" rel="noopener">View LinkedIn profile →</a>` : ""}
+          </div>
+        </div>
+        ${p.background ? `<p>${p.background}</p>` : ""}
+        ${careerHtml}
+        ${p.linkedin_posts_summary ? `
+          <div class="linkedin-box">
+            <div class="linkedin-label">LinkedIn post analysis</div>
+            <p>${p.linkedin_posts_summary}</p>
+          </div>` : ""}
+        ${p.what_they_value ? `<p style="margin-top:8px;font-size:13px;color:var(--text-muted);"><strong style="font-weight:600;color:var(--text);">What they value:</strong> ${p.what_they_value}</p>` : ""}
+        ${keywordsHtml}
+        ${contentHtml}
+      </div>`;
+  }
+
+  function renderCompany(c) {
+    const sec = document.getElementById("companySection");
+    const newsHtml = c.recent_news && c.recent_news.length
+      ? `<ul style="padding-left:1rem;margin-top:6px;">${c.recent_news.map(n => `<li style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">${n}</li>`).join("")}</ul>`
+      : "";
+    const cultureHtml = c.culture_keywords && c.culture_keywords.length
+      ? `<div class="tags" style="margin-top:12px;">${c.culture_keywords.map(k => `<span class="tag tag-amber">${k}</span>`).join("")}</div>`
+      : "";
+
+    sec.innerHTML = `
+      <div class="section-label">Company snapshot</div>
+      <div class="card">
+        <h3>${c.name || "—"} <span style="font-weight:400;font-size:13px;color:var(--text-faint);">${c.industry || ""} · ${c.size || ""}</span></h3>
+        ${c.summary ? `<p style="margin-bottom:10px;">${c.summary}</p>` : ""}
+        ${c.products_services ? `<p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;"><strong style="font-weight:600;color:var(--text);">Products:</strong> ${c.products_services}</p>` : ""}
+        ${c.challenges ? `<p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;"><strong style="font-weight:600;color:var(--text);">Current challenges:</strong> ${c.challenges}</p>` : ""}
+        ${c.financials ? `<p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;"><strong style="font-weight:600;color:var(--text);">Financials:</strong> ${c.financials}</p>` : ""}
+        ${newsHtml ? `<div><strong style="font-size:13px;font-weight:600;">Recent news</strong>${newsHtml}</div>` : ""}
+        ${cultureHtml}
+      </div>`;
+  }
+
+  function renderQuestions(questions) {
+    const sec = document.getElementById("questionsSection");
+    sec.innerHTML = `<div class="section-label">Questions to ask</div>
+      ${questions.map(q => `
+        <div class="q-card">
+          <div class="q-text">"${q.question}"</div>
+          ${q.why ? `<div class="q-why">${q.why}</div>` : ""}
+        </div>`).join("")}`;
+  }
+
+  function renderStrategy(s) {
+    const sec = document.getElementById("strategySection");
+    const kwHtml = s.keywords_to_use && s.keywords_to_use.length
+      ? `<div class="tags" style="margin-bottom:12px;">${s.keywords_to_use.map(k => `<span class="tag tag-green">${k}</span>`).join("")}</div>`
+      : "";
+    const dosHtml = s.dos ? s.dos.map(d => `<div class="do-row"><span class="do-icon">✓</span><span style="color:var(--text-muted)">${d}</span></div>`).join("") : "";
+    const dontsHtml = s.donts ? s.donts.map(d => `<div class="dont-row"><span class="dont-icon">✗</span><span style="color:var(--text-muted)">${d}</span></div>`).join("") : "";
+
+    sec.innerHTML = `
+      <div class="section-label">Interview strategy</div>
+      <div class="card">
+        ${s.angle ? `<div class="strategy-box"><div class="strat-label">Your angle</div><p>${s.angle}</p></div>` : ""}
+        ${kwHtml ? `<div style="margin-bottom:10px;"><strong style="font-size:12px;color:var(--text-faint);font-weight:600;text-transform:uppercase;letter-spacing:.06em;">Use these words</strong>${kwHtml ? kwHtml : ""}</div>` : ""}
+        ${dosHtml}${dontsHtml}
+        ${s.opening_hook ? `<div class="hook-box"><div class="hook-label">Opening hook suggestion</div><p>"${s.opening_hook}"</p></div>` : ""}
+      </div>`;
+  }
+
+  function renderFlags(flags) {
+    const sec = document.getElementById("flagsSection");
+    if (!flags.length) { sec.innerHTML = ""; return; }
+    sec.innerHTML = `
+      <div class="section-label">Things to watch out for</div>
+      <div class="card">
+        ${flags.map(f => `<div class="flag-item"><span>⚠</span><span>${f}</span></div>`).join("")}
+      </div>`;
+  }
+
+  function renderSources(sources) {
+    const sec = document.getElementById("sourcesSection");
+    if (!sources.length) { sec.innerHTML = ""; return; }
+    sec.innerHTML = `<strong style="font-weight:600;">Sources used:</strong> ${sources.map(s => `<a href="${s}" target="_blank" rel="noopener">${s}</a>`).join(" · ")}`;
+  }
+
+  function exportInsights() {
+    if (!lastData) return;
+    const p = lastData.person || {};
+    const c = lastData.company || {};
+    const s = lastData.interview_strategy || {};
+    const q = lastData.smart_questions || [];
+    let out = `INTERVIEW PREP REPORT\n${"=".repeat(40)}\n\n`;
+    out += `INTERVIEWER: ${p.name || ""}\nRole: ${p.title || ""}\n\n`;
+    out += `BACKGROUND:\n${p.background || ""}\n\n`;
+    out += `LINKEDIN INSIGHTS:\n${p.linkedin_posts_summary || ""}\n\n`;
+    out += `WHAT THEY VALUE:\n${p.what_they_value || ""}\n\n`;
+    out += `KEYWORDS TO USE: ${(p.keywords || []).join(", ")}\n\n`;
+    out += `COMPANY: ${c.name || ""}\n${c.summary || ""}\n\n`;
+    out += `CHALLENGES: ${c.challenges || ""}\n\n`;
+    out += `QUESTIONS TO ASK:\n${q.map((q, i) => `${i + 1}. ${q.question}\n   → ${q.why}`).join("\n")}\n\n`;
+    out += `YOUR ANGLE:\n${s.angle || ""}\n\n`;
+    out += `OPENING HOOK:\n"${s.opening_hook || ""}"\n`;
+    const blob = new Blob([out], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `interview-prep-${(p.name || "report").replace(/\s+/g, "-").toLowerCase()}.txt`;
+    a.click();
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) runResearch();
+  });
+</script>
+</body>
+</html>
